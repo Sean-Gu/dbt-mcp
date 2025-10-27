@@ -60,24 +60,26 @@ class DefaultUsageTracker:
         # accounts for additions to the Toolset enum with `assert_never`
         for toolset in Toolset:
             match toolset:
-                case Toolset.SQL:
-                    if settings.disable_sql:
-                        disabled_toolsets.append(toolset)
+                # case Toolset.SQL:  # Commented out - cloud-based tools
+                #     if settings.disable_sql:
+                #         disabled_toolsets.append(toolset)
                 case Toolset.SEMANTIC_LAYER:
-                    if settings.disable_semantic_layer:
-                        disabled_toolsets.append(toolset)
+                    # Local semantic layer is always enabled when DBT_PROJECT_DIR is set
+                    # No disable setting needed since it's local-only
+                    pass
                 case Toolset.DISCOVERY:
-                    if settings.disable_discovery:
-                        disabled_toolsets.append(toolset)
-                case Toolset.DBT_CLI:
-                    if settings.disable_dbt_cli:
-                        disabled_toolsets.append(toolset)
-                case Toolset.ADMIN_API:
-                    if settings.disable_admin_api:
-                        disabled_toolsets.append(toolset)
-                case Toolset.DBT_CODEGEN:
-                    if settings.disable_dbt_codegen:
-                        disabled_toolsets.append(toolset)
+                    # Local discovery tools are always enabled when DBT_PROJECT_DIR is set
+                    # No disable setting needed since they're local-only
+                    pass
+                # case Toolset.DBT_CLI:  # Commented out - can be re-enabled if needed
+                #     if settings.disable_dbt_cli:
+                #         disabled_toolsets.append(toolset)
+                # case Toolset.ADMIN_API:  # Commented out - cloud-based tools
+                #     if settings.disable_admin_api:
+                #         disabled_toolsets.append(toolset)
+                # case Toolset.DBT_CODEGEN:  # Commented out - can be re-enabled if needed
+                #     if settings.disable_dbt_codegen:
+                #         disabled_toolsets.append(toolset)
                 case Toolset.DBT_LSP:
                     if settings.disable_lsp:
                         disabled_toolsets.append(toolset)

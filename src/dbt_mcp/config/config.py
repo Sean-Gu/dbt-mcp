@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from dbt_mcp.config.config_providers import (
     DefaultAdminApiConfigProvider,
     DefaultDiscoveryConfigProvider,
-    DefaultSemanticLayerConfigProvider,
     DefaultSqlConfigProvider,
 )
 from dbt_mcp.config.settings import (
@@ -47,10 +46,10 @@ class Config:
     dbt_cli_config: DbtCliConfig | None
     dbt_codegen_config: DbtCodegenConfig | None
     discovery_config_provider: DefaultDiscoveryConfigProvider | None
-    semantic_layer_config_provider: DefaultSemanticLayerConfigProvider | None
     admin_api_config_provider: DefaultAdminApiConfigProvider | None
     credentials_provider: CredentialsProvider
     lsp_config: LspConfig | None
+    dbt_project_path: str | None
 
 
 def load_config() -> Config:
@@ -106,12 +105,6 @@ def load_config() -> Config:
             credentials_provider=credentials_provider,
         )
 
-    semantic_layer_config_provider = None
-    if not settings.disable_semantic_layer:
-        semantic_layer_config_provider = DefaultSemanticLayerConfigProvider(
-            credentials_provider=credentials_provider,
-        )
-
     lsp_config = None
     if not settings.disable_lsp and settings.dbt_project_dir:
         lsp_config = LspConfig(
@@ -125,8 +118,8 @@ def load_config() -> Config:
         dbt_cli_config=dbt_cli_config,
         dbt_codegen_config=dbt_codegen_config,
         discovery_config_provider=discovery_config_provider,
-        semantic_layer_config_provider=semantic_layer_config_provider,
         admin_api_config_provider=admin_api_config_provider,
         credentials_provider=credentials_provider,
         lsp_config=lsp_config,
+        dbt_project_path=settings.dbt_project_dir,
     )

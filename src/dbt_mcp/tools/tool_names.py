@@ -26,15 +26,14 @@ class ToolName(Enum):
     QUERY_METRICS = "query_metrics"
     GET_METRICS_COMPILED_SQL = "get_metrics_compiled_sql"
 
-    # Discovery tools
-    GET_MART_MODELS = "get_mart_models"
-    GET_ALL_MODELS = "get_all_models"
-    GET_MODEL_DETAILS = "get_model_details"
-    GET_MODEL_PARENTS = "get_model_parents"
-    GET_MODEL_CHILDREN = "get_model_children"
-    GET_MODEL_HEALTH = "get_model_health"
-    GET_EXPOSURES = "get_exposures"
-    GET_EXPOSURE_DETAILS = "get_exposure_details"
+    # Local Discovery tools (QueryAPIWrapper-based)
+    GET_MODEL_INFO = "get_model_info"
+    GET_COLUMN_INFO = "get_column_info"
+    GET_METRIC_INFO = "get_metric_info"
+    GET_METRIC_DIMENSIONS = "get_metric_dimensions"
+    GET_METRIC_ENTITIES = "get_metric_entities"
+    GET_AVAILABLE_METRICS = "get_available_metrics"
+    EXECUTE_METRIC_QUERY = "execute_metric_query"
 
     # SQL tools
     TEXT_TO_SQL = "text_to_sql"

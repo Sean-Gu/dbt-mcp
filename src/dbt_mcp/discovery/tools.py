@@ -1,13 +1,10 @@
 import logging
 from collections.abc import Sequence
+from typing import List, Optional
 
 from mcp.server.fastmcp import FastMCP
 
-from dbt_mcp.config.config_providers import (
-    ConfigProvider,
-    DiscoveryConfig,
-)
-from dbt_mcp.discovery.client import ExposuresFetcher, MetadataAPIClient, ModelsFetcher
+from dbt_mcp.discovery.local_query_wrapper import QueryAPIWrapper
 from dbt_mcp.prompts.prompts import get_prompt
 from dbt_mcp.tools.annotations import create_tool_annotations
 from dbt_mcp.tools.definitions import ToolDefinition
@@ -17,126 +14,123 @@ from dbt_mcp.tools.tool_names import ToolName
 logger = logging.getLogger(__name__)
 
 
-def create_discovery_tool_definitions(
-    config_provider: ConfigProvider[DiscoveryConfig],
+def create_local_discovery_tool_definitions(
+    project_path: str,
 ) -> list[ToolDefinition]:
-    api_client = MetadataAPIClient(config_provider=config_provider)
-    models_fetcher = ModelsFetcher(api_client=api_client)
-    exposures_fetcher = ExposuresFetcher(api_client=api_client)
+    """Create tool definitions for local discovery using QueryAPIWrapper."""
 
-    async def get_mart_models() -> list[dict]:
-        mart_models = await models_fetcher.fetch_models(
-            model_filter={"modelingLayer": "marts"}
+    query_wrapper = QueryAPIWrapper(project_path)
+
+    def get_model_info(model_name: str) -> str:
+        """Get detailed information about a dbt model."""
+        return query_wrapper.get_model_info(model_name)
+
+    def get_column_info(model_name: str, column_name: str) -> str:
+        """Get detailed information about a column in a dbt model."""
+        return query_wrapper.get_column_info(model_name, column_name)
+
+    def get_metric_info(metric_name: str) -> str:
+        """Get detailed information about a metric."""
+        return query_wrapper.get_metric_info(metric_name)
+
+    def get_metric_dimensions(metric_name: str) -> str:
+        """Get available dimensions for a metric."""
+        return query_wrapper.get_metric_dimensions(metric_name)
+
+    def get_metric_entities(metric_name: str) -> str:
+        """Get available entities for a metric."""
+        return query_wrapper.get_metric_entities(metric_name)
+
+    def get_available_metrics() -> str:
+        """Get list of all available metrics."""
+        return query_wrapper.get_available_metrics()
+
+    def execute_metric_query(
+        metric_name: str,
+        group_by: Optional[List[str]] = None,
+        order: Optional[List[str]] = None,
+        start_time: Optional[str] = None,
+        end_time: Optional[str] = None,
+        limit: Optional[int] = None,
+        explain: bool = False
+    ) -> str:
+        """Execute a MetricFlow query or get its SQL."""
+        return query_wrapper.execute_query(
+            metric_name=metric_name,
+            group_by=group_by,
+            order=order,
+            start_time=start_time,
+            end_time=end_time,
+            limit=limit,
+            explain=explain
         )
-        return [m for m in mart_models if m["name"] != "metricflow_time_spine"]
-
-    async def get_all_models() -> list[dict]:
-        return await models_fetcher.fetch_models()
-
-    async def get_model_details(
-        model_name: str | None = None, unique_id: str | None = None
-    ) -> dict:
-        return await models_fetcher.fetch_model_details(model_name, unique_id)
-
-    async def get_model_parents(
-        model_name: str | None = None, unique_id: str | None = None
-    ) -> list[dict]:
-        return await models_fetcher.fetch_model_parents(model_name, unique_id)
-
-    async def get_model_children(
-        model_name: str | None = None, unique_id: str | None = None
-    ) -> list[dict]:
-        return await models_fetcher.fetch_model_children(model_name, unique_id)
-
-    async def get_model_health(
-        model_name: str | None = None, unique_id: str | None = None
-    ) -> list[dict]:
-        return await models_fetcher.fetch_model_health(model_name, unique_id)
-
-    async def get_exposures() -> list[dict]:
-        return await exposures_fetcher.fetch_exposures()
-
-    async def get_exposure_details(
-        exposure_name: str | None = None, unique_ids: list[str] | None = None
-    ) -> list[dict]:
-        return await exposures_fetcher.fetch_exposure_details(exposure_name, unique_ids)
 
     return [
         ToolDefinition(
-            description=get_prompt("discovery/get_mart_models"),
-            fn=get_mart_models,
+            description="Get detailed information about a dbt model including schema, columns, and metadata.",
+            fn=get_model_info,
             annotations=create_tool_annotations(
-                title="Get Mart Models",
+                title="Get Model Info",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
             ),
         ),
         ToolDefinition(
-            description=get_prompt("discovery/get_all_models"),
-            fn=get_all_models,
+            description="Get detailed information about a specific column in a dbt model including data type and description.",
+            fn=get_column_info,
             annotations=create_tool_annotations(
-                title="Get All Models",
+                title="Get Column Info",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
             ),
         ),
         ToolDefinition(
-            description=get_prompt("discovery/get_model_details"),
-            fn=get_model_details,
+            description="Get detailed information about a metric including definition, type, and configuration.",
+            fn=get_metric_info,
             annotations=create_tool_annotations(
-                title="Get Model Details",
+                title="Get Metric Info",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
             ),
         ),
         ToolDefinition(
-            description=get_prompt("discovery/get_model_parents"),
-            fn=get_model_parents,
+            description="Get all available dimensions for a specific metric that can be used for grouping and filtering.",
+            fn=get_metric_dimensions,
             annotations=create_tool_annotations(
-                title="Get Model Parents",
+                title="Get Metric Dimensions",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
             ),
         ),
         ToolDefinition(
-            description=get_prompt("discovery/get_model_children"),
-            fn=get_model_children,
+            description="Get all available entities for a specific metric that can be used for grouping and filtering.",
+            fn=get_metric_entities,
             annotations=create_tool_annotations(
-                title="Get Model Children",
+                title="Get Metric Entities",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
             ),
         ),
         ToolDefinition(
-            description=get_prompt("discovery/get_model_health"),
-            fn=get_model_health,
+            description="Get a list of all available metrics in the semantic layer with their basic information.",
+            fn=get_available_metrics,
             annotations=create_tool_annotations(
-                title="Get Model Health",
+                title="Get Available Metrics",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
             ),
         ),
         ToolDefinition(
-            description=get_prompt("discovery/get_exposures"),
-            fn=get_exposures,
+            description="Execute a MetricFlow query to get data or SQL. Can group by dimensions, filter by time, and order results.",
+            fn=execute_metric_query,
             annotations=create_tool_annotations(
-                title="Get Exposures",
-                read_only_hint=True,
-                destructive_hint=False,
-                idempotent_hint=True,
-            ),
-        ),
-        ToolDefinition(
-            description=get_prompt("discovery/get_exposure_details"),
-            fn=get_exposure_details,
-            annotations=create_tool_annotations(
-                title="Get Exposure Details",
+                title="Execute Metric Query",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
@@ -145,13 +139,14 @@ def create_discovery_tool_definitions(
     ]
 
 
-def register_discovery_tools(
+def register_local_discovery_tools(
     dbt_mcp: FastMCP,
-    config_provider: ConfigProvider[DiscoveryConfig],
+    project_path: str,
     exclude_tools: Sequence[ToolName] = [],
 ) -> None:
+    """Register local discovery tools that use QueryAPIWrapper."""
     register_tools(
         dbt_mcp,
-        create_discovery_tool_definitions(config_provider),
+        create_local_discovery_tool_definitions(project_path),
         exclude_tools,
     )

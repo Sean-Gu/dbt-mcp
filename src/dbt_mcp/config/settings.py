@@ -66,7 +66,6 @@ class DbtMcpSettings(BaseSettings):
     # Disable tool settings
     disable_dbt_cli: bool = Field(False, alias="DISABLE_DBT_CLI")
     disable_dbt_codegen: bool = Field(True, alias="DISABLE_DBT_CODEGEN")
-    disable_semantic_layer: bool = Field(False, alias="DISABLE_SEMANTIC_LAYER")
     disable_discovery: bool = Field(False, alias="DISABLE_DISCOVERY")
     disable_remote: bool | None = Field(None, alias="DISABLE_REMOTE")
     disable_admin_api: bool | None = Field(False, alias="DISABLE_ADMIN_API")
@@ -254,22 +253,21 @@ def validate_dbt_platform_settings(
 ) -> list[str]:
     errors: list[str] = []
     if (
-        not settings.disable_semantic_layer
-        or not settings.disable_discovery
+        not settings.disable_discovery
         or not settings.actual_disable_sql
         or not settings.disable_admin_api
     ):
         if not settings.actual_host:
             errors.append(
-                "DBT_HOST environment variable is required when semantic layer, discovery, SQL or admin API tools are enabled."
+                "DBT_HOST environment variable is required when discovery, SQL or admin API tools are enabled."
             )
         if not settings.actual_prod_environment_id:
             errors.append(
-                "DBT_PROD_ENV_ID environment variable is required when semantic layer, discovery, SQL or admin API tools are enabled."
+                "DBT_PROD_ENV_ID environment variable is required when discovery, SQL or admin API tools are enabled."
             )
         if not settings.dbt_token:
             errors.append(
-                "DBT_TOKEN environment variable is required when semantic layer, discovery, SQL or admin API tools are enabled."
+                "DBT_TOKEN environment variable is required when discovery, SQL or admin API tools are enabled."
             )
         if settings.actual_host and (
             settings.actual_host.startswith("metadata")

@@ -1,17 +1,13 @@
 import logging
 from collections.abc import Sequence
+from typing import List, Optional
 
 from dbtsl.api.shared.query_params import GroupByParam
 from mcp.server.fastmcp import FastMCP
 
-from dbt_mcp.config.config_providers import (
-    ConfigProvider,
-    SemanticLayerConfig,
-)
 from dbt_mcp.prompts.prompts import get_prompt
-from dbt_mcp.semantic_layer.client import (
-    SemanticLayerClientProvider,
-    SemanticLayerFetcher,
+from dbt_mcp.semantic_layer.local_client import (
+    LocalSemanticLayerFetcher,
 )
 from dbt_mcp.semantic_layer.types import (
     DimensionToolResponse,
@@ -29,37 +25,54 @@ from dbt_mcp.tools.tool_names import ToolName
 logger = logging.getLogger(__name__)
 
 
-def create_sl_tool_definitions(
-    config_provider: ConfigProvider[SemanticLayerConfig],
-    client_provider: SemanticLayerClientProvider,
+def create_local_sl_tool_definitions(
+    project_path: str,
 ) -> list[ToolDefinition]:
-    semantic_layer_fetcher = SemanticLayerFetcher(
-        config_provider=config_provider,
-        client_provider=client_provider,
-    )
+    """
+    Create tool definitions for the local semantic layer implementation.
 
-    async def list_metrics(search: str | None = None) -> list[MetricToolResponse]:
+    Args:
+        project_path: Path to the dbt project directory
+
+    Returns:
+        List of tool definitions
+    """
+    semantic_layer_fetcher = LocalSemanticLayerFetcher(project_path=project_path)
+
+    async def list_metrics(search: Optional[str] = None) -> List[MetricToolResponse]:
+        """
+        List available metrics.
+        """
         return await semantic_layer_fetcher.list_metrics(search=search)
 
     async def get_dimensions(
-        metrics: list[str], search: str | None = None
-    ) -> list[DimensionToolResponse]:
+        metrics: List[str], search: Optional[str] = None
+    ) -> List[DimensionToolResponse]:
+        """
+        Get dimensions for the given metrics.
+        """
         return await semantic_layer_fetcher.get_dimensions(
             metrics=metrics, search=search
         )
 
     async def get_entities(
-        metrics: list[str], search: str | None = None
-    ) -> list[EntityToolResponse]:
+        metrics: List[str], search: Optional[str] = None
+    ) -> List[EntityToolResponse]:
+        """
+        Get entities for the given metrics.
+        """
         return await semantic_layer_fetcher.get_entities(metrics=metrics, search=search)
 
     async def query_metrics(
-        metrics: list[str],
-        group_by: list[GroupByParam] | None = None,
-        order_by: list[OrderByParam] | None = None,
-        where: str | None = None,
-        limit: int | None = None,
+        metrics: List[str],
+        group_by: Optional[List[GroupByParam]] = None,
+        order_by: Optional[List[OrderByParam]] = None,
+        where: Optional[str] = None,
+        limit: Optional[int] = None,
     ) -> str:
+        """
+        Query metrics using the local metricflow CLI.
+        """
         result = await semantic_layer_fetcher.query_metrics(
             metrics=metrics,
             group_by=group_by,
@@ -73,12 +86,15 @@ def create_sl_tool_definitions(
             return result.error
 
     async def get_metrics_compiled_sql(
-        metrics: list[str],
-        group_by: list[GroupByParam] | None = None,
-        order_by: list[OrderByParam] | None = None,
-        where: str | None = None,
-        limit: int | None = None,
+        metrics: List[str],
+        group_by: Optional[List[GroupByParam]] = None,
+        order_by: Optional[List[OrderByParam]] = None,
+        where: Optional[str] = None,
+        limit: Optional[int] = None,
     ) -> str:
+        """
+        Get compiled SQL for the given metrics and parameters.
+        """
         result = await semantic_layer_fetcher.get_metrics_compiled_sql(
             metrics=metrics,
             group_by=group_by,
@@ -145,14 +161,21 @@ def create_sl_tool_definitions(
     ]
 
 
-def register_sl_tools(
+def register_local_sl_tools(
     dbt_mcp: FastMCP,
-    config_provider: ConfigProvider[SemanticLayerConfig],
-    client_provider: SemanticLayerClientProvider,
+    project_path: str,
     exclude_tools: Sequence[ToolName] = [],
 ) -> None:
+    """
+    Register local semantic layer tools with the MCP server.
+
+    Args:
+        dbt_mcp: The MCP server instance
+        project_path: Path to the dbt project directory
+        exclude_tools: List of tools to exclude from registration
+    """
     register_tools(
         dbt_mcp,
-        create_sl_tool_definitions(config_provider, client_provider),
+        create_local_sl_tool_definitions(project_path),
         exclude_tools,
     )

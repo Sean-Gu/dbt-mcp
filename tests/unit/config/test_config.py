@@ -27,7 +27,6 @@ class TestDbtMcpSettings:
             "DBT_PATH",
             "DBT_CLI_TIMEOUT",
             "DISABLE_DBT_CLI",
-            "DISABLE_SEMANTIC_LAYER",
             "DISABLE_DISCOVERY",
             "DISABLE_REMOTE",
             "DISABLE_ADMIN_API",
@@ -49,7 +48,6 @@ class TestDbtMcpSettings:
             assert settings.dbt_path == "dbt"
             assert settings.dbt_cli_timeout == DEFAULT_DBT_CLI_TIMEOUT
             assert settings.disable_dbt_cli is False
-            assert settings.disable_semantic_layer is False
             assert settings.disable_discovery is False
             assert settings.disable_remote is None
             assert settings.disable_sql is None
@@ -206,7 +204,6 @@ class TestLoadConfig:
             "DBT_PATH",
             "DBT_CLI_TIMEOUT",
             "DISABLE_DBT_CLI",
-            "DISABLE_SEMANTIC_LAYER",
             "DISABLE_DISCOVERY",
             "DISABLE_REMOTE",
             "DISABLE_ADMIN_API",
@@ -243,7 +240,6 @@ class TestLoadConfig:
             "DBT_ACCOUNT_ID": "123",
             "DBT_TOKEN": "test_token",
             "DBT_PROJECT_DIR": "/test/project",
-            "DISABLE_SEMANTIC_LAYER": "false",
             "DISABLE_DISCOVERY": "false",
             "DISABLE_REMOTE": "false",
             "DISABLE_ADMIN_API": "false",
@@ -262,7 +258,6 @@ class TestLoadConfig:
         env_vars = {
             "DBT_TOKEN": "test_token",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_DISCOVERY": "true",
             "DISABLE_REMOTE": "true",
             "DISABLE_ADMIN_API": "true",
@@ -294,7 +289,6 @@ class TestLoadConfig:
             "DBT_TOKEN": "test_token",
             "MULTICELL_ACCOUNT_PREFIX": "prefix",
             "DISABLE_DISCOVERY": "false",
-            "DISABLE_SEMANTIC_LAYER": "false",
             "DISABLE_DBT_CLI": "true",
             "DISABLE_REMOTE": "true",
         }
@@ -309,7 +303,6 @@ class TestLoadConfig:
             "DBT_HOST": "localhost:8080",
             "DBT_PROD_ENV_ID": "123",
             "DBT_TOKEN": "test_token",
-            "DISABLE_SEMANTIC_LAYER": "false",
             "DISABLE_DBT_CLI": "true",
             "DISABLE_DISCOVERY": "true",
             "DISABLE_REMOTE": "true",
@@ -323,7 +316,6 @@ class TestLoadConfig:
         env_vars = {
             "DBT_TOKEN": "test_token",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_DISCOVERY": "true",
             "DISABLE_REMOTE": "true",
             "DISABLE_ADMIN_API": "true",
@@ -346,7 +338,6 @@ class TestLoadConfig:
             "DBT_TOKEN": "test_token",
             "DBT_WARN_ERROR_OPTIONS": "custom_options",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_DISCOVERY": "true",
             "DISABLE_REMOTE": "true",
             "DISABLE_ADMIN_API": "true",
@@ -368,7 +359,6 @@ class TestLoadConfig:
             "DBT_TOKEN": "test_token",
             "HOME": "/fake/home",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_DISCOVERY": "true",
             "DISABLE_REMOTE": "true",
             "DISABLE_ADMIN_API": "true",
@@ -387,7 +377,6 @@ class TestLoadConfig:
             "DBT_TOKEN": "test_token",
             "HOME": "/fake/home",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_DISCOVERY": "true",
             "DISABLE_REMOTE": "true",
             "DISABLE_ADMIN_API": "true",
@@ -410,7 +399,6 @@ class TestLoadConfig:
             "DBT_TOKEN": "test_token",
             "DISABLE_REMOTE": "true",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_DISCOVERY": "true",
             "DISABLE_ADMIN_API": "true",
         }
@@ -443,22 +431,19 @@ class TestLoadConfig:
             # Only CLI enabled
             {
                 "DISABLE_DBT_CLI": "false",
-                "DISABLE_SEMANTIC_LAYER": "true",
-                "DISABLE_DISCOVERY": "true",
+                    "DISABLE_DISCOVERY": "true",
                 "DISABLE_REMOTE": "true",
             },
             # Only semantic layer enabled
             {
                 "DISABLE_DBT_CLI": "true",
-                "DISABLE_SEMANTIC_LAYER": "false",
-                "DISABLE_DISCOVERY": "true",
+                    "DISABLE_DISCOVERY": "true",
                 "DISABLE_REMOTE": "true",
             },
             # Multiple services enabled
             {
                 "DISABLE_DBT_CLI": "false",
-                "DISABLE_SEMANTIC_LAYER": "false",
-                "DISABLE_DISCOVERY": "false",
+                    "DISABLE_DISCOVERY": "false",
                 "DISABLE_REMOTE": "true",
             },
         ]
@@ -471,9 +456,8 @@ class TestLoadConfig:
             assert (config.dbt_cli_config is not None) == (
                 disable_flags["DISABLE_DBT_CLI"] == "false"
             )
-            assert (config.semantic_layer_config_provider is not None) == (
-                disable_flags["DISABLE_SEMANTIC_LAYER"] == "false"
-            )
+            # Local semantic layer is automatically enabled when DBT_PROJECT_DIR is set
+            # No config provider needed since it's handled directly in server.py
             assert (config.discovery_config_provider is not None) == (
                 disable_flags["DISABLE_DISCOVERY"] == "false"
             )
@@ -486,7 +470,6 @@ class TestLoadConfig:
             "DBT_TOKEN": "test_token",
             "DISABLE_DISCOVERY": "false",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_REMOTE": "true",
         }
 
@@ -502,7 +485,6 @@ class TestLoadConfig:
             "dbt_token": "test_token",  # lowercase
             "DISABLE_DISCOVERY": "false",
             "DISABLE_DBT_CLI": "true",
-            "DISABLE_SEMANTIC_LAYER": "true",
             "DISABLE_REMOTE": "true",
         }
 

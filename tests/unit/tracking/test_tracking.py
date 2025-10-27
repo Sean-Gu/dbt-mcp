@@ -202,7 +202,6 @@ class TestUsageTracker:
         """Test when all toolsets are enabled"""
         mock_settings = DbtMcpSettings.model_construct(
             disable_sql=False,
-            disable_semantic_layer=False,
             disable_discovery=False,
             disable_dbt_cli=False,
             disable_admin_api=False,
@@ -221,7 +220,6 @@ class TestUsageTracker:
         """Test when some toolsets are disabled"""
         mock_settings = DbtMcpSettings.model_construct(
             disable_sql=True,
-            disable_semantic_layer=True,
             disable_discovery=False,
             disable_dbt_cli=False,
             disable_admin_api=False,
@@ -240,7 +238,6 @@ class TestUsageTracker:
         """Test when all toolsets are disabled"""
         mock_settings = DbtMcpSettings.model_construct(
             disable_sql=True,
-            disable_semantic_layer=True,
             disable_discovery=True,
             disable_dbt_cli=True,
             disable_admin_api=True,
@@ -305,7 +302,6 @@ class TestUsageTracker:
             do_not_track=None,
             send_anonymous_usage_data=None,
             disable_sql=True,
-            disable_semantic_layer=True,
             disable_discovery=False,
             disable_dbt_cli=False,
             disable_admin_api=False,

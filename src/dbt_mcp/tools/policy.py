@@ -69,30 +69,27 @@ tool_policies = {
     ToolName.GET_METRICS_COMPILED_SQL.value: ToolPolicy(
         name=ToolName.GET_METRICS_COMPILED_SQL.value, behavior=ToolBehavior.METADATA
     ),
-    # Discovery tools
-    ToolName.GET_MODEL_PARENTS.value: ToolPolicy(
-        name=ToolName.GET_MODEL_PARENTS.value, behavior=ToolBehavior.METADATA
+    # Local Discovery tools (QueryAPIWrapper-based)
+    ToolName.GET_MODEL_INFO.value: ToolPolicy(
+        name=ToolName.GET_MODEL_INFO.value, behavior=ToolBehavior.METADATA
     ),
-    ToolName.GET_MODEL_CHILDREN.value: ToolPolicy(
-        name=ToolName.GET_MODEL_CHILDREN.value, behavior=ToolBehavior.METADATA
+    ToolName.GET_COLUMN_INFO.value: ToolPolicy(
+        name=ToolName.GET_COLUMN_INFO.value, behavior=ToolBehavior.METADATA
     ),
-    ToolName.GET_MODEL_DETAILS.value: ToolPolicy(
-        name=ToolName.GET_MODEL_DETAILS.value, behavior=ToolBehavior.METADATA
+    ToolName.GET_METRIC_INFO.value: ToolPolicy(
+        name=ToolName.GET_METRIC_INFO.value, behavior=ToolBehavior.METADATA
     ),
-    ToolName.GET_MODEL_HEALTH.value: ToolPolicy(
-        name=ToolName.GET_MODEL_HEALTH.value, behavior=ToolBehavior.METADATA
+    ToolName.GET_METRIC_DIMENSIONS.value: ToolPolicy(
+        name=ToolName.GET_METRIC_DIMENSIONS.value, behavior=ToolBehavior.METADATA
     ),
-    ToolName.GET_MART_MODELS.value: ToolPolicy(
-        name=ToolName.GET_MART_MODELS.value, behavior=ToolBehavior.METADATA
+    ToolName.GET_METRIC_ENTITIES.value: ToolPolicy(
+        name=ToolName.GET_METRIC_ENTITIES.value, behavior=ToolBehavior.METADATA
     ),
-    ToolName.GET_ALL_MODELS.value: ToolPolicy(
-        name=ToolName.GET_ALL_MODELS.value, behavior=ToolBehavior.METADATA
+    ToolName.GET_AVAILABLE_METRICS.value: ToolPolicy(
+        name=ToolName.GET_AVAILABLE_METRICS.value, behavior=ToolBehavior.METADATA
     ),
-    ToolName.GET_EXPOSURES.value: ToolPolicy(
-        name=ToolName.GET_EXPOSURES.value, behavior=ToolBehavior.METADATA
-    ),
-    ToolName.GET_EXPOSURE_DETAILS.value: ToolPolicy(
-        name=ToolName.GET_EXPOSURE_DETAILS.value, behavior=ToolBehavior.METADATA
+    ToolName.EXECUTE_METRIC_QUERY.value: ToolPolicy(
+        name=ToolName.EXECUTE_METRIC_QUERY.value, behavior=ToolBehavior.RESULT_SET
     ),
     # SQL tools
     ToolName.TEXT_TO_SQL.value: ToolPolicy(
