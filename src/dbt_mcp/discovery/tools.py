@@ -29,42 +29,6 @@ def create_local_discovery_tool_definitions(
         """Get detailed information about a column in a dbt model."""
         return query_wrapper.get_column_info(model_name, column_name)
 
-    def get_metric_info(metric_name: str) -> str:
-        """Get detailed information about a metric."""
-        return query_wrapper.get_metric_info(metric_name)
-
-    def get_metric_dimensions(metric_name: str) -> str:
-        """Get available dimensions for a metric."""
-        return query_wrapper.get_metric_dimensions(metric_name)
-
-    def get_metric_entities(metric_name: str) -> str:
-        """Get available entities for a metric."""
-        return query_wrapper.get_metric_entities(metric_name)
-
-    def get_available_metrics() -> str:
-        """Get list of all available metrics."""
-        return query_wrapper.get_available_metrics()
-
-    def execute_metric_query(
-        metric_name: str,
-        group_by: Optional[List[str]] = None,
-        order: Optional[List[str]] = None,
-        start_time: Optional[str] = None,
-        end_time: Optional[str] = None,
-        limit: Optional[int] = None,
-        explain: bool = False
-    ) -> str:
-        """Execute a MetricFlow query or get its SQL."""
-        return query_wrapper.execute_query(
-            metric_name=metric_name,
-            group_by=group_by,
-            order=order,
-            start_time=start_time,
-            end_time=end_time,
-            limit=limit,
-            explain=explain
-        )
-
     return [
         ToolDefinition(
             description="Get detailed information about a dbt model including schema, columns, and metadata.",
@@ -81,56 +45,6 @@ def create_local_discovery_tool_definitions(
             fn=get_column_info,
             annotations=create_tool_annotations(
                 title="Get Column Info",
-                read_only_hint=True,
-                destructive_hint=False,
-                idempotent_hint=True,
-            ),
-        ),
-        ToolDefinition(
-            description="Get detailed information about a metric including definition, type, and configuration.",
-            fn=get_metric_info,
-            annotations=create_tool_annotations(
-                title="Get Metric Info",
-                read_only_hint=True,
-                destructive_hint=False,
-                idempotent_hint=True,
-            ),
-        ),
-        ToolDefinition(
-            description="Get all available dimensions for a specific metric that can be used for grouping and filtering.",
-            fn=get_metric_dimensions,
-            annotations=create_tool_annotations(
-                title="Get Metric Dimensions",
-                read_only_hint=True,
-                destructive_hint=False,
-                idempotent_hint=True,
-            ),
-        ),
-        ToolDefinition(
-            description="Get all available entities for a specific metric that can be used for grouping and filtering.",
-            fn=get_metric_entities,
-            annotations=create_tool_annotations(
-                title="Get Metric Entities",
-                read_only_hint=True,
-                destructive_hint=False,
-                idempotent_hint=True,
-            ),
-        ),
-        ToolDefinition(
-            description="Get a list of all available metrics in the semantic layer with their basic information.",
-            fn=get_available_metrics,
-            annotations=create_tool_annotations(
-                title="Get Available Metrics",
-                read_only_hint=True,
-                destructive_hint=False,
-                idempotent_hint=True,
-            ),
-        ),
-        ToolDefinition(
-            description="Execute a MetricFlow query to get data or SQL. Can group by dimensions, filter by time, and order results.",
-            fn=execute_metric_query,
-            annotations=create_tool_annotations(
-                title="Execute Metric Query",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,

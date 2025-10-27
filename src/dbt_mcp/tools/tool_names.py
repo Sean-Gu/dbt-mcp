@@ -25,15 +25,17 @@ class ToolName(Enum):
     GET_ENTITIES = "get_entities"
     QUERY_METRICS = "query_metrics"
     GET_METRICS_COMPILED_SQL = "get_metrics_compiled_sql"
+    # Moved from Discovery tools
+    GET_METRIC_INFO = "get_metric_info"
+    # Merged tools (functions integrated into other tools)
+    # GET_METRIC_DIMENSIONS = "get_metric_dimensions"
+    # GET_METRIC_ENTITIES = "get_metric_entities"
+    # GET_AVAILABLE_METRICS = "get_available_metrics"
+    # EXECUTE_METRIC_QUERY = "execute_metric_query"
 
     # Local Discovery tools (QueryAPIWrapper-based)
     GET_MODEL_INFO = "get_model_info"
     GET_COLUMN_INFO = "get_column_info"
-    GET_METRIC_INFO = "get_metric_info"
-    GET_METRIC_DIMENSIONS = "get_metric_dimensions"
-    GET_METRIC_ENTITIES = "get_metric_entities"
-    GET_AVAILABLE_METRICS = "get_available_metrics"
-    EXECUTE_METRIC_QUERY = "execute_metric_query"
 
     # SQL tools
     TEXT_TO_SQL = "text_to_sql"

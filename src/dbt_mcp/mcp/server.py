@@ -140,9 +140,10 @@ async def create_dbt_mcp(config: Config) -> DbtMCP:
             exclude_tools=config.disable_tools,
         )
 
-    if config.dbt_cli_config:
-        logger.info("Registering dbt cli tools")
-        register_dbt_cli_tools(dbt_mcp, config.dbt_cli_config, config.disable_tools)
+    # Temporarily disable dbt cli tools - they can be re-enabled by removing this comment
+    # if config.dbt_cli_config:
+    #     logger.info("Registering dbt cli tools")
+    #     register_dbt_cli_tools(dbt_mcp, config.dbt_cli_config, config.disable_tools)
 
     if config.dbt_codegen_config:
         logger.info("Registering dbt codegen tools")

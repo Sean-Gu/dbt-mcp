@@ -1,10 +1,11 @@
 import logging
 from collections.abc import Sequence
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from dbtsl.api.shared.query_params import GroupByParam
 from mcp.server.fastmcp import FastMCP
 
+from dbt_mcp.discovery.local_query_wrapper import QueryAPIWrapper
 from dbt_mcp.prompts.prompts import get_prompt
 from dbt_mcp.semantic_layer.local_client import (
     LocalSemanticLayerFetcher,
@@ -38,10 +39,12 @@ def create_local_sl_tool_definitions(
         List of tool definitions
     """
     semantic_layer_fetcher = LocalSemanticLayerFetcher(project_path=project_path)
+    query_wrapper = QueryAPIWrapper(project_path)
 
     async def list_metrics(search: Optional[str] = None) -> List[MetricToolResponse]:
         """
         List available metrics.
+        Combines functionality from both list_metrics and get_available_metrics.
         """
         return await semantic_layer_fetcher.list_metrics(search=search)
 
@@ -50,6 +53,7 @@ def create_local_sl_tool_definitions(
     ) -> List[DimensionToolResponse]:
         """
         Get dimensions for the given metrics.
+        Combines functionality from both get_dimensions and get_metric_dimensions.
         """
         return await semantic_layer_fetcher.get_dimensions(
             metrics=metrics, search=search
@@ -60,6 +64,7 @@ def create_local_sl_tool_definitions(
     ) -> List[EntityToolResponse]:
         """
         Get entities for the given metrics.
+        Combines functionality from both get_entities and get_metric_entities.
         """
         return await semantic_layer_fetcher.get_entities(metrics=metrics, search=search)
 
@@ -69,21 +74,38 @@ def create_local_sl_tool_definitions(
         order_by: Optional[List[OrderByParam]] = None,
         where: Optional[str] = None,
         limit: Optional[int] = None,
+        explain: bool = False,
     ) -> str:
         """
         Query metrics using the local metricflow CLI.
+        Combines functionality from both query_metrics and execute_metric_query.
         """
-        result = await semantic_layer_fetcher.query_metrics(
-            metrics=metrics,
-            group_by=group_by,
-            order_by=order_by,
-            where=where,
-            limit=limit,
-        )
-        if isinstance(result, QueryMetricsSuccess):
-            return result.result
+        if explain:
+            # Get compiled SQL instead of executing the query
+            result = await semantic_layer_fetcher.get_metrics_compiled_sql(
+                metrics=metrics,
+                group_by=group_by,
+                order_by=order_by,
+                where=where,
+                limit=limit,
+            )
+            if isinstance(result, GetMetricsCompiledSqlSuccess):
+                return result.sql
+            else:
+                return result.error
         else:
-            return result.error
+            # Execute the query
+            result = await semantic_layer_fetcher.query_metrics(
+                metrics=metrics,
+                group_by=group_by,
+                order_by=order_by,
+                where=where,
+                limit=limit,
+            )
+            if isinstance(result, QueryMetricsSuccess):
+                return result.result
+            else:
+                return result.error
 
     async def get_metrics_compiled_sql(
         metrics: List[str],
@@ -106,6 +128,10 @@ def create_local_sl_tool_definitions(
             return result.sql
         else:
             return result.error
+
+    def get_metric_info(metric_name: str) -> str:
+        """Get detailed information about a metric."""
+        return query_wrapper.get_metric_info(metric_name)
 
     return [
         ToolDefinition(
@@ -139,7 +165,7 @@ def create_local_sl_tool_definitions(
             ),
         ),
         ToolDefinition(
-            description=get_prompt("semantic_layer/query_metrics"),
+            description="Query metrics or get compiled SQL. Set explain=True to get SQL.",
             fn=query_metrics,
             annotations=create_tool_annotations(
                 title="Query Metrics",
@@ -153,6 +179,16 @@ def create_local_sl_tool_definitions(
             fn=get_metrics_compiled_sql,
             annotations=create_tool_annotations(
                 title="Compile SQL",
+                read_only_hint=True,
+                destructive_hint=False,
+                idempotent_hint=True,
+            ),
+        ),
+        ToolDefinition(
+            description="Get detailed information about a metric including definition, type, and configuration.",
+            fn=get_metric_info,
+            annotations=create_tool_annotations(
+                title="Get Metric Info",
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,

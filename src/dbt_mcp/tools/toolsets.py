@@ -7,7 +7,7 @@ class Toolset(Enum):
     # SQL = "sql"  # Commented out - cloud-based
     SEMANTIC_LAYER = "semantic_layer"
     DISCOVERY = "discovery"
-    # DBT_CLI = "dbt_cli"  # Commented out - can be re-enabled if needed
+    # DBT_CLI = "dbt_cli"  # Disabled - tools commented out in server.py
     # ADMIN_API = "admin_api"  # Commented out - cloud-based
     # DBT_CODEGEN = "dbt_codegen"  # Commented out - can be re-enabled if needed
     DBT_LSP = "dbt_lsp"
@@ -34,15 +34,17 @@ toolsets = {
         ToolName.GET_ENTITIES,
         ToolName.QUERY_METRICS,
         ToolName.GET_METRICS_COMPILED_SQL,
+        # Moved from DISCOVERY toolset
+        ToolName.GET_METRIC_INFO,
+        # Merged tools (no longer needed as separate tools)
+        # ToolName.GET_METRIC_DIMENSIONS,
+        # ToolName.GET_METRIC_ENTITIES,
+        # ToolName.GET_AVAILABLE_METRICS,
+        # ToolName.EXECUTE_METRIC_QUERY,
     },
     Toolset.DISCOVERY: {
         ToolName.GET_MODEL_INFO,
         ToolName.GET_COLUMN_INFO,
-        ToolName.GET_METRIC_INFO,
-        ToolName.GET_METRIC_DIMENSIONS,
-        ToolName.GET_METRIC_ENTITIES,
-        ToolName.GET_AVAILABLE_METRICS,
-        ToolName.EXECUTE_METRIC_QUERY,
     },
     # Toolset.DBT_CLI: {  # Commented out - can be re-enabled if needed
     #     ToolName.BUILD,
