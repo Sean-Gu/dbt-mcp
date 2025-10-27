@@ -6,6 +6,7 @@ from dbtsl.api.shared.query_params import GroupByParam, OrderByMetric, OrderByGr
 import pandas as pd
 from io import StringIO
 from collections.abc import Callable
+import os
 
 from dbt_mcp.config.config_providers import ConfigProvider, SemanticLayerConfig
 from dbt_mcp.errors import SemanticLayerToolCallError, InvalidParameterError
@@ -303,10 +304,28 @@ class LocalSemanticLayerFetcher:
         self.client = LocalSemanticLayerClient(project_path=project_path)
         self.entities_cache: dict[str, list[EntityToolResponse]] = {}
         self.dimensions_cache: dict[str, list[DimensionToolResponse]] = {}
+        self.target_dir = os.path.join(project_path, "target")
+        self.semantic_manifest_path = os.path.join(self.target_dir, "semantic_manifest.json")
+
+    def _ensure_manifests_exist(self):
+        """Ensure manifest files exist by running dbt parse if needed."""
+        if not os.path.exists(self.semantic_manifest_path):
+            print("Semantic manifest file not found. Running 'dbt parse' to generate it...")
+            try:
+                result = subprocess.run(
+                    ["dbt", "parse"],
+                    cwd=self.project_path,
+                    capture_output=True,
+                    text=True,
+                    check=True
+                )
+                print("Successfully generated manifest files.")
+            except subprocess.CalledProcessError as e:
+                raise RuntimeError(f"Failed to generate manifest files: {e.stderr}")
 
     async def list_metrics(self, search: Optional[str] = None) -> List[MetricToolResponse]:
         """
-        List available metrics using the local metricflow CLI.
+        List available metrics by reading from the semantic manifest file.
 
         Args:
             search: Optional search term to filter metrics
@@ -314,56 +333,42 @@ class LocalSemanticLayerFetcher:
         Returns:
             List of available metrics
         """
-        command = ["mf", "list", "metrics"]
+        self._ensure_manifests_exist()
 
         try:
-            # Run the metricflow command (don't use _run_metricflow_command as it expects JSON)
-            result = subprocess.run(
-                command,
-                cwd=self.project_path,
-                capture_output=True,
-                text=True,
-                check=True
-            )
+            with open(self.semantic_manifest_path, 'r') as f:
+                semantic_manifest = json.load(f)
 
-            # Parse the human-readable output
+            # Get metrics from the semantic manifest
+            metrics_list = semantic_manifest.get('metrics', [])
             metrics = []
-            lines = result.stdout.strip().split('\n')
 
-            # Look for lines that start with bullet points (•) which contain metric info
-            for line in lines:
-                line = line.strip()
-                if line.startswith('•'):
-                    # Extract metric name (everything before the first colon)
-                    if ':' in line:
-                        metric_name = line[1:].split(':')[0].strip()
-                        dimensions_part = line.split(':', 1)[1].strip() if ':' in line else ""
+            for metric in metrics_list:
+                metric_name = metric.get('name', '')
+                
+                # Filter by search term if provided
+                if search:
+                    # Check if search term is in metric name, description, or label
+                    search_lower = search.lower()
+                    name_match = search_lower in metric_name.lower()
+                    desc_match = search_lower in metric.get('description', '').lower()
+                    label_match = search_lower in metric.get('label', '').lower()
+                    
+                    if not (name_match or desc_match or label_match):
+                        continue
 
-                        # Filter by search term if provided
-                        if search:
-                            if search.lower() in metric_name.lower():
-                                metrics.append(MetricToolResponse(
-                                    name=metric_name,
-                                    type="metric",  # Default type since mf doesn't provide this
-                                    label=metric_name,
-                                    description=f"Available dimensions: {dimensions_part}",
-                                    metadata=dimensions_part
-                                ))
-                        else:
-                            metrics.append(MetricToolResponse(
-                                name=metric_name,
-                                type="metric",  # Default type since mf doesn't provide this
-                                label=metric_name,
-                                description=f"Available dimensions: {dimensions_part}",
-                                metadata=dimensions_part
-                            ))
+                metrics.append(MetricToolResponse(
+                    name=metric_name,
+                    type=metric.get('type', 'metric'),
+                    label=metric.get('label', metric_name),
+                    description=metric.get('description', ''),
+                    metadata=metric  # Include full metric data as metadata
+                ))
 
             return metrics
 
-        except subprocess.CalledProcessError as e:
-            raise SemanticLayerToolCallError(f"Error running metricflow command: {e.stderr}")
         except Exception as e:
-            raise SemanticLayerToolCallError(f"Error parsing metricflow output: {e}")
+            raise SemanticLayerToolCallError(f"Error reading metrics from manifest: {e}")
 
     async def get_dimensions(
         self, metrics: List[str], search: Optional[str] = None
@@ -599,14 +604,11 @@ class LocalSemanticLayerFetcher:
                 selected_group_by = queried_group_by[o.name]
                 result.append(
                     OrderByGroupBy(
-                        name=selected_group_by.name,
-                        descending=o.descending,
+                        name=o.name,
                         grain=selected_group_by.grain,
+                        descending=o.descending,
                     )
                 )
             else:
-                from dbt_mcp.errors import InvalidParameterError
-                raise InvalidParameterError(
-                    f"Order by `{o.name}` not found in metrics or group by"
-                )
+                result.append(OrderByGroupBy(name=o.name, descending=o.descending))
         return result
