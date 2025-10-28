@@ -33,6 +33,7 @@ tasks:
     desc: Install dependencies
     cmds:
       - (cd ui && pnpm install && pnpm build)
+      - uv lock --prerelease=allow
       - uv sync
       - uv pip install -e .
 
@@ -68,6 +69,16 @@ tasks:
 
   inspector:
     desc: "Run the dbt-mcp server with MCP inspector"
+    cmds:
+      - (cd ui && pnpm install && pnpm build)
+      - npx @modelcontextprotocol/inspector ./.venv/bin/python src/dbt_mcp/main.py
+
+  inspector:debug:
+    desc: "Run the dbt-mcp server with MCP inspector and console logging"
+    env:
+      DBT_MCP_CONSOLE_LOGGING: "true"
+      DBT_MCP_SERVER_FILE_LOGGING: "true"
+      DBT_MCP_LOG_LEVEL: "DEBUG"
     cmds:
       - (cd ui && pnpm install && pnpm build)
       - npx @modelcontextprotocol/inspector ./.venv/bin/python src/dbt_mcp/main.py

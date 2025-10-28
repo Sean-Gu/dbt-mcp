@@ -7,6 +7,7 @@ import pandas as pd
 from io import StringIO
 from collections.abc import Callable
 import os
+import logging
 
 from dbt_mcp.config.config_providers import ConfigProvider, SemanticLayerConfig
 from dbt_mcp.errors import SemanticLayerToolCallError, InvalidParameterError
@@ -22,6 +23,8 @@ from dbt_mcp.semantic_layer.types import (
     GetMetricsCompiledSqlResult,
     GetMetricsCompiledSqlSuccess,
 )
+
+logger = logging.getLogger(__name__)
 
 def DEFAULT_RESULT_FORMATTER(table: pa.Table) -> str:
     return table.to_pandas().to_json(orient="records", indent=2)
@@ -64,7 +67,16 @@ class LocalSemanticLayerClient(SemanticLayerClientProtocol):
         Args:
             project_path: Path to the dbt project directory
         """
-        self.project_path = project_path
+        # Use DBT_PROJECT_DIR environment variable if project_path is not absolute
+        if not os.path.isabs(project_path):
+            self.project_path = os.path.abspath(
+                os.environ.get("DBT_PROJECT_DIR", ".")
+                if project_path == "." 
+                else project_path
+            )
+        else:
+            self.project_path = project_path
+        logger.debug(f"LocalSemanticLayerClient initialized with project_path: {self.project_path}")
 
     def session(self):
         """
@@ -92,6 +104,7 @@ class LocalSemanticLayerClient(SemanticLayerClientProtocol):
         """
         try:
             # Run the metricflow command
+            logger.debug(f"Running metricflow command in directory {self.project_path}: {' '.join(command)}")
             result = subprocess.run(
                 command,
                 cwd=self.project_path,
@@ -150,7 +163,7 @@ class LocalSemanticLayerClient(SemanticLayerClientProtocol):
             command.extend(["--where", " AND ".join(where)])
         
         # Add limit
-        if limit:
+        if limit is not None:
             command.extend(["--limit", str(limit)])
         
         # Add order by parameters
@@ -170,10 +183,9 @@ class LocalSemanticLayerClient(SemanticLayerClientProtocol):
                         order_by_specs.append(f"{ob.name}__{direction}")
             command.extend(["--order", ",".join(order_by_specs)])
         
-        # Get results as CSV for easier processing
-        command.extend(["--csv"])
-        
         try:
+            # Debug: Print the command for troubleshooting
+            logger.debug(f"Executing command in directory {self.project_path}: {' '.join(command)}")
             result = subprocess.run(
                 command,
                 cwd=self.project_path,
@@ -224,7 +236,7 @@ class LocalSemanticLayerClient(SemanticLayerClientProtocol):
             command.extend(["--where", " AND ".join(where)])
 
         # Add limit
-        if limit:
+        if limit is not None:
             command.extend(["--limit", str(limit)])
 
         # Add order by parameters
@@ -245,6 +257,8 @@ class LocalSemanticLayerClient(SemanticLayerClientProtocol):
             command.extend(["--order", ",".join(order_by_specs)])
 
         try:
+            # Debug: Print the command for troubleshooting
+            logger.debug(f"Executing command in directory {self.project_path}: {' '.join(command)}")
             # Run the metricflow command (don't expect JSON, parse text output)
             result = subprocess.run(
                 command,
@@ -300,18 +314,28 @@ class LocalSemanticLayerFetcher:
     """
     
     def __init__(self, project_path: str):
-        self.project_path = project_path
-        self.client = LocalSemanticLayerClient(project_path=project_path)
+        # Use DBT_PROJECT_DIR environment variable if project_path is not absolute
+        if not os.path.isabs(project_path):
+            self.project_path = os.path.abspath(
+                os.environ.get("DBT_PROJECT_DIR", ".")
+                if project_path == "." 
+                else project_path
+            )
+        else:
+            self.project_path = project_path
+        self.client = LocalSemanticLayerClient(project_path=self.project_path)
         self.entities_cache: dict[str, list[EntityToolResponse]] = {}
         self.dimensions_cache: dict[str, list[DimensionToolResponse]] = {}
-        self.target_dir = os.path.join(project_path, "target")
+        self.target_dir = os.path.join(self.project_path, "target")
         self.semantic_manifest_path = os.path.join(self.target_dir, "semantic_manifest.json")
+        logger.debug(f"LocalSemanticLayerFetcher initialized with project_path: {self.project_path}")
 
     def _ensure_manifests_exist(self):
         """Ensure manifest files exist by running dbt parse if needed."""
         if not os.path.exists(self.semantic_manifest_path):
-            print("Semantic manifest file not found. Running 'dbt parse' to generate it...")
+            logger.debug(f"Semantic manifest file not found at {self.semantic_manifest_path}. Running 'dbt parse' to generate it...")
             try:
+                logger.debug(f"Running 'dbt parse' in directory: {self.project_path}")
                 result = subprocess.run(
                     ["dbt", "parse"],
                     cwd=self.project_path,
@@ -319,7 +343,7 @@ class LocalSemanticLayerFetcher:
                     text=True,
                     check=True
                 )
-                print("Successfully generated manifest files.")
+                logger.debug("Successfully generated manifest files.")
             except subprocess.CalledProcessError as e:
                 raise RuntimeError(f"Failed to generate manifest files: {e.stderr}")
 
@@ -389,6 +413,7 @@ class LocalSemanticLayerFetcher:
 
             try:
                 # Run the metricflow command (don't use _run_metricflow_command as it expects JSON)
+                logger.debug(f"Running metricflow command in directory {self.project_path}: {' '.join(command)}")
                 result = subprocess.run(
                     command,
                     cwd=self.project_path,
@@ -455,6 +480,7 @@ class LocalSemanticLayerFetcher:
 
             try:
                 # Run the metricflow command (don't use _run_metricflow_command as it expects JSON)
+                logger.debug(f"Running metricflow command in directory {self.project_path}: {' '.join(command)}")
                 result = subprocess.run(
                     command,
                     cwd=self.project_path,
@@ -531,7 +557,7 @@ class LocalSemanticLayerFetcher:
                     metrics=metrics,
                     group_by=[g.name for g in group_by] if group_by else None,
                     order_by=parsed_order_by,
-                    where=[where] if where else None,
+                    where=where,
                     limit=limit,
                 )
 
@@ -572,7 +598,7 @@ class LocalSemanticLayerFetcher:
                     metrics=metrics,
                     group_by=group_by,
                     order_by=parsed_order_by,
-                    where=[where] if where else None,
+                    where=where,
                     limit=limit,
                 )
                 

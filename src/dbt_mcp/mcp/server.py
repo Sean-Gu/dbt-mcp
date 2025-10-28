@@ -8,7 +8,6 @@ from contextlib import (
 )
 from typing import Any
 
-from dbtlabs_vortex.producer import shutdown
 from mcp.server.fastmcp import FastMCP
 from mcp.server.lowlevel.server import LifespanResultT
 from mcp.types import (
@@ -106,10 +105,6 @@ async def app_lifespan(server: DbtMCP) -> AsyncIterator[None]:
             await cleanup_lsp_connection()
         except Exception:
             logger.exception("Error cleaning up LSP connection")
-        try:
-            shutdown()
-        except Exception:
-            logger.exception("Error shutting down MCP server")
 
 
 async def create_dbt_mcp(config: Config) -> DbtMCP:

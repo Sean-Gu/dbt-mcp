@@ -74,38 +74,21 @@ def create_local_sl_tool_definitions(
         order_by: Optional[List[OrderByParam]] = None,
         where: Optional[str] = None,
         limit: Optional[int] = None,
-        explain: bool = False,
     ) -> str:
         """
         Query metrics using the local metricflow CLI.
-        Combines functionality from both query_metrics and execute_metric_query.
         """
-        if explain:
-            # Get compiled SQL instead of executing the query
-            result = await semantic_layer_fetcher.get_metrics_compiled_sql(
-                metrics=metrics,
-                group_by=group_by,
-                order_by=order_by,
-                where=where,
-                limit=limit,
-            )
-            if isinstance(result, GetMetricsCompiledSqlSuccess):
-                return result.sql
-            else:
-                return result.error
+        result = await semantic_layer_fetcher.query_metrics(
+            metrics=metrics,
+            group_by=group_by,
+            order_by=order_by,
+            where=where,
+            limit=limit,
+        )
+        if isinstance(result, QueryMetricsSuccess):
+            return result.result
         else:
-            # Execute the query
-            result = await semantic_layer_fetcher.query_metrics(
-                metrics=metrics,
-                group_by=group_by,
-                order_by=order_by,
-                where=where,
-                limit=limit,
-            )
-            if isinstance(result, QueryMetricsSuccess):
-                return result.result
-            else:
-                return result.error
+            return result.error
 
     async def get_metrics_compiled_sql(
         metrics: List[str],
@@ -165,7 +148,7 @@ def create_local_sl_tool_definitions(
             ),
         ),
         ToolDefinition(
-            description="Query metrics or get compiled SQL. Set explain=True to get SQL.",
+            description="Query metrics or get compiled SQL.",
             fn=query_metrics,
             annotations=create_tool_annotations(
                 title="Query Metrics",

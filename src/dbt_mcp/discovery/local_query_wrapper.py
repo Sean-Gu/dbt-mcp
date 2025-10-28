@@ -240,79 +240,6 @@ class MetadataExtractorOnDemand:
         except Exception as e:
             return {"error": f"Failed to get available metrics: {str(e)}"}
 
-    def execute_metric_query(self,
-                           metric_name: str,
-                           group_by: List[str] = None,
-                           order: List[str] = None,
-                           start_time: str = None,
-                           end_time: str = None,
-                           limit: int = None,
-                           explain: bool = False) -> Dict[str, Any]:
-        """Execute a MetricFlow query using mf CLI."""
-        try:
-            command = ["mf", "query", "--metrics", metric_name]
-
-            if explain:
-                command.append("--explain")
-            else:
-                command.append("--csv")
-
-            if group_by:
-                command.extend(["--group-by", ",".join(group_by)])
-
-            if order:
-                command.extend(["--order", ",".join(order)])
-
-            if start_time:
-                command.extend(["--start-time", start_time])
-
-            if end_time:
-                command.extend(["--end-time", end_time])
-
-            if limit:
-                command.extend(["--limit", str(limit)])
-
-            result = subprocess.run(
-                command,
-                cwd=self.project_dir,
-                capture_output=True,
-                text=True,
-                check=True
-            )
-
-            if explain:
-                # For explain, extract SQL from the output
-                lines = result.stdout.strip().split('\n')
-                sql_lines = []
-                sql_started = False
-
-                for line in lines:
-                    if "🔎 SQL" in line or "SQL:" in line:
-                        sql_started = True
-                        continue
-
-                    if sql_started:
-                        if line.strip() and not line.startswith('🟢') and not line.startswith('✔'):
-                            sql_lines.append(line)
-
-                return {
-                    'query_type': 'explain',
-                    'metric_name': metric_name,
-                    'sql': '\n'.join(sql_lines).strip()
-                }
-            else:
-                # For data query, return CSV results
-                return {
-                    'query_type': 'data',
-                    'metric_name': metric_name,
-                    'csv_data': result.stdout
-                }
-
-        except subprocess.CalledProcessError as e:
-            return {"error": f"Failed to execute metric query: {e.stderr}"}
-        except Exception as e:
-            return {"error": f"Failed to execute metric query: {str(e)}"}
-
 
 class QueryAPIWrapper:
     """Simplified API wrapper for local metadata queries."""
@@ -354,24 +281,4 @@ class QueryAPIWrapper:
     def get_available_metrics(self) -> str:
         """Get list of available metrics in JSON format."""
         info = self.extractor.get_available_metrics()
-        return json.dumps(info, indent=2, ensure_ascii=False)
-
-    def execute_query(self,
-                     metric_name: str,
-                     group_by: List[str] = None,
-                     order: List[str] = None,
-                     start_time: str = None,
-                     end_time: str = None,
-                     limit: int = None,
-                     explain: bool = False) -> str:
-        """Execute a MetricFlow query and return results in JSON format."""
-        info = self.extractor.execute_metric_query(
-            metric_name=metric_name,
-            group_by=group_by,
-            order=order,
-            start_time=start_time,
-            end_time=end_time,
-            limit=limit,
-            explain=explain
-        )
         return json.dumps(info, indent=2, ensure_ascii=False)
